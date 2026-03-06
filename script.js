@@ -1,6 +1,6 @@
-// config & state
+// basic config and app state (18 Feb)
 const API_URL = 'https://pokeapi.co/api/v2/pokemon?limit=151';
-let allPokemonData = []; // caching the data so we don't spam the API
+let allPokemonData = []; // store pokemon data so we don't fetch again (18 Feb)
 let isDarkMode = false;
 
 const typeColors = {
@@ -11,7 +11,7 @@ const typeColors = {
     steel: '#B7B7CE', fairy: '#D685AD'
 };
 
-// DOM elements
+// get DOM elements from the page (18 Feb)
 const grid = document.getElementById('pokedex-grid');
 const searchInput = document.getElementById('search-input');
 const typeFilter = document.getElementById('type-filter');
@@ -22,21 +22,21 @@ const errorMessage = document.getElementById('error-message');
 const modal = document.getElementById('pokemon-modal');
 const closeModalBtn = document.getElementById('close-modal');
 
-// kickoff
+// start the app when page loads (18 Feb)
 async function init() {
     populateTypeFilter();
     await fetchAllPokemon();
     setupEventListeners();
 }
 
-// fetch everything upfront
+// fetch pokemon list from API (19 Feb)
 async function fetchAllPokemon() {
     try {
         const response = await fetch(API_URL);
         const data = await response.json();
         const basicPokemonList = data.results;
 
-        // grab details for all 151 in parallel for instant searching later
+        // fetch details for each pokemon (run in parallel) (19 Feb)
         const detailPromises = basicPokemonList.map(pokemon => fetch(pokemon.url).then(res => res.json()));
         allPokemonData = await Promise.all(detailPromises);
         
@@ -52,7 +52,7 @@ async function fetchAllPokemon() {
     }
 }
 
-// build the UI
+// build the UI, render pokemon cards on screen (21 Feb)
 function renderCards(pokemonArray) {
     grid.innerHTML = '';
     
@@ -66,17 +66,17 @@ function renderCards(pokemonArray) {
     pokemonArray.forEach((pokemon, index) => {
         const card = document.createElement('div');
         card.classList.add('pokemon-card');
-        card.style.animationDelay = `${index * 0.03}s`; // stagger the fade-in
+        card.style.animationDelay = `${index * 0.03}s`; // small delay for card animation (21 Feb)
         
         const mainType = pokemon.types[0].type.name;
         const color = typeColors[mainType];
         
-        // dynamic glow effect on hover based on type
+       // add hover glow based on pokemon type color (21 Feb)
         card.addEventListener('mouseenter', () => card.style.boxShadow = `0 10px 30px ${color}66`);
         card.addEventListener('mouseleave', () => card.style.boxShadow = 'var(--card-shadow)');
         card.addEventListener('click', () => openModal(pokemon));
 
-        // pad ID with zeros (e.g., #001)
+        // format pokemon id like #001 (21 Feb)
         const formattedId = `#${pokemon.id.toString().padStart(3, '0')}`;
         
         const imgSrc = pokemon.sprites.other['official-artwork'].front_default;
@@ -107,7 +107,7 @@ function populateTypeFilter() {
     });
 }
 
-// handle modal popup
+// open modal with pokemon details (25 Feb)
 function openModal(pokemon) {
     document.body.style.overflow = 'hidden'; // lock background scrolling
     
@@ -119,7 +119,7 @@ function openModal(pokemon) {
         `<span class="type-badge" style="background-color: ${typeColors[t.type.name]}">${t.type.name}</span>`
     ).join('');
 
-    // convert decimetres/hectograms to standard m/kg
+    // convert API height/weight to meters and kg (25 Feb)
     document.getElementById('modal-height').innerText = `${pokemon.height / 10} m`;
     document.getElementById('modal-weight').innerText = `${pokemon.weight / 10} kg`;
 
@@ -130,7 +130,7 @@ function openModal(pokemon) {
     const statsContainer = document.getElementById('modal-stats');
     statsContainer.innerHTML = '';
     
-    // map api stat names to short UI labels
+    // convert API stat names to short labels (25 Feb)
     const statNameMap = {
         'hp': 'HP', 'attack': 'ATK', 'defense': 'DEF',
         'special-attack': 'SpA', 'special-defense': 'SpD', 'speed': 'SPD'
@@ -140,7 +140,7 @@ function openModal(pokemon) {
 
     pokemon.stats.forEach(stat => {
         const shortName = statNameMap[stat.stat.name];
-        // 255 is roughly the max base stat, use it to calc progress bar width
+        // calculate stat bar width based on max stat value (25 Feb)
         const percentage = Math.min((stat.base_stat / 255) * 100, 100);
         
         const row = document.createElement('div');
@@ -154,7 +154,7 @@ function openModal(pokemon) {
         `;
         statsContainer.appendChild(row);
 
-        // tiny delay so the css transition actually fires
+        // small delay so bar animation works (25 Feb)
         setTimeout(() => {
             row.querySelector('.stat-bar-fill').style.width = `${percentage}%`;
         }, 50);
@@ -168,7 +168,7 @@ function closeModal() {
     document.body.style.overflow = 'auto'; // unlock scrolling
 }
 
-// wiring up events
+// setup all event listeners (28 Feb)
 function setupEventListeners() {
     themeToggle.addEventListener('click', () => {
         isDarkMode = !isDarkMode;
@@ -176,7 +176,7 @@ function setupEventListeners() {
         themeToggle.innerText = isDarkMode ? '☀️' : '🌙';
     });
 
-    // debounce the search so we don't filter on every single keystroke instantly
+    // debounce search input to avoid too many filters (1 March)
     let searchTimeout;
     searchInput.addEventListener('input', () => {
         clearTimeout(searchTimeout);
@@ -196,13 +196,14 @@ function setupEventListeners() {
 
     closeModalBtn.addEventListener('click', closeModal);
     modal.addEventListener('click', (e) => {
-        if (e.target === modal) closeModal(); // close if clicking outside the card
+        if (e.target === modal) closeModal(); // close modal when clicking outside (1 March)
     });
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeModal();
     });
 }
 
+// filter pokemon based on search text and selected type (4 March)
 function filterPokemon() {
     const searchTerm = searchInput.value.toLowerCase().trim();
     const selectedType = typeFilter.value;
@@ -216,5 +217,6 @@ function filterPokemon() {
     renderCards(filtered);
 }
 
-// start everything up
+// initialize app (4 March)
+
 init();
